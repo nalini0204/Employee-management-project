@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance - StaffSphere{% endblock %}
+{% block header_title %}Attendance Tracking{% endblock %}
+{% block header_desc %}Register and log daily check-in times and statuses{% endblock %}
+
+{% block content %}
+<div class="table-card">
+    <!-- Date picker header -->
+    <div class="table-header-actions" style="margin-bottom: 2rem;">
+        <div>
+            <form action="{{ url_for('attendance') }}" method="GET" style="display: flex; gap: 1rem; align-items: center;">
+                <label for="date-select" style="font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);">Sheet Date:</label>
+                <input type="date" id="date-select" name="date" class="form-control" 
+                       value="{{ selected_date }}" 
+                       onchange="this.form.submit()" 
+                       style="width: 180px; background: var(--bg-secondary); border-color: var(--border-glass);">
+            </form>
+        </div>
+
+        <div style="font-size: 0.9rem; color: var(--text-secondary);">
+            Showing logs for <strong style="color: var(--text-primary);">{{ date_obj.strftime('%B %d, %Y') }}</strong>
+        </div>
+    </div>
+
+    <!-- Attendance log list -->
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Full Name</th>
+                    <th>Department</th>
+                    <th>Attendance Status</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in attendance_list %}
+                <tr>
+                    <td style="font-family: monospace; font-weight: 600;">{{ item.emp_code }}</td>
+                    <td style="font-weight: 600;">{{ item.employee_name }}</td>
+                    <td>{{ item.employee.department.name if item.employee.department else 'N/A' }}</td>
+                    <td>
+                        <span class="badge 
+                            {% if item.status == 'Present' %}status-present
+                            {% elif item.status == 'Absent' %}status-absent
+                            {% elif item.status == 'Late' %}status-late
+                            {% else %}status-leave{% endif %}">
+                            {{ item.status }}
+                        </span>
+                    </td>
+                    <td style="font-family: monospace;">{{ item.check_in_time }}</td>
+                    <td style="font-family: monospace;">{{ item.check_out_time }}</td>
+                    <td>
+                        <button onclick="editAttendance('{{ item | tojson | forceescape }}')" class="btn btn-secondary btn-icon" title="Log Attendance">
+                            <i class="fa-regular fa-clock"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 3rem;">
+                        <i class="bi bi-calendar-x" style="font-size: 2.5rem; margin-bottom: 1rem; color: rgba(255, 255, 255, 0.05); display: block;"></i>
+                        No active employees registered to track. Add employees first!
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Dialog Box to log/update status -->
+<div class="modal-overlay" id="attendance-modal">
+    <div class="modal-box" style="max-width: 450px;">
+        <div class="modal-header">
+            <h3 class="modal-title" id="modal-title">Log Attendance</h3>
+            <button onclick="closeModal('attendance-modal')" class="close-modal">&times;</button>
+        </div>
+        <form id="attendance-form" action="" method="POST">
+            <div class="modal-body">
+                <!-- Keep date consistent with filtered sheet date -->
+                <input type="hidden" name="date" id="att_date">
+
+                <div class="form-group">
+                    <label for="att_status">Attendance Status *</label>
+                    <select id="att_status" name="status" class="form-control" required style="background: var(--bg-secondary); cursor: pointer;">
+                        <option value="Present">Present</option>
+                        <option value="Absent">Absent</option>
+                        <option value="Late">Late</option>
+                        <option value="Leave">On Leave</option>
+                    </select>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="check_in_time">Check In Time (HH:MM)</label>
+                        <input type="time" id="check_in_time" name="check_in_time" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="check_out_time">Check Out Time (HH:MM)</label>
+                        <input type="time" id="check_out_time" name="check_out_time" class="form-control">
+                    </div>
+                </div>
+                
+                <p style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.4;">
+                    * Check-in/out times are optional for Absent or On Leave states, but recommended for Present and Late tracking logs.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('attendance-modal')" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Log</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

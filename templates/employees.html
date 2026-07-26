@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Employees - StaffSphere{% endblock %}
+{% block header_title %}Employees{% endblock %}
+{% block header_desc %}Manage personnel records, roles, profiles, and salaries{% endblock %}
+
+{% block content %}
+<div class="table-card">
+    <!-- Search / Actions Bar -->
+    <div class="table-header-actions">
+        <div class="search-filter-box">
+            <div class="search-input">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="search-employee" placeholder="Search by name, ID or email...">
+            </div>
+            
+            <select id="filter-dept" class="filter-select">
+                <option value="all">All Departments</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}">{{ dept.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button onclick="addEmployee()" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> Add Employee
+        </button>
+    </div>
+
+    <!-- Responsive Table -->
+    <div class="table-responsive">
+        <table class="custom-table" id="employee-table">
+            <thead>
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Full Name</th>
+                    <th>Dept / Role</th>
+                    <th>Email & Phone</th>
+                    <th>Base Salary</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="employee-table-body">
+                {% for emp in employees %}
+                <tr data-dept="{{ emp.department_id }}">
+                    <td class="emp-code" style="font-family: monospace; font-weight: 600; color: var(--info);">{{ emp.emp_code }}</td>
+                    <td class="emp-name" style="font-weight: 600;">{{ emp.full_name }}</td>
+                    <td>
+                        <div style="font-weight: 500;">{{ emp.job_title }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">{{ emp.department.name }}</div>
+                    </td>
+                    <td>
+                        <div class="emp-email">{{ emp.email }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">{{ emp.phone or '-' }}</div>
+                    </td>
+                    <td style="font-family: monospace;">${{ "{:,.2f}".format(emp.base_salary) }}</td>
+                    <td>
+                        <span class="badge {% if emp.status == 'Active' %}active{% else %}inactive{% endif %}">
+                            {{ emp.status }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <!-- Javascript data passing via custom stringification -->
+                            <button onclick="editEmployee('{{ emp.to_dict() | tojson | forceescape }}')" class="btn btn-secondary btn-icon" title="Edit">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </button>
+                            <a href="{{ url_for('delete_employee', id=emp.id) }}" 
+                               onclick="return confirm('Are you sure you want to delete employee {{ emp.full_name }}? All records, payroll history, and attendance records will be removed.')" 
+                               class="btn btn-danger btn-icon" title="Delete">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 3rem;">
+                        <i class="fa-solid fa-users" style="font-size: 2.5rem; margin-bottom: 1rem; color: rgba(255, 255, 255, 0.05); display: block;"></i>
+                        No employees found. Click "Add Employee" to set up your directory.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Popup for Add / Edit Employee -->
+<div class="modal-overlay" id="employee-modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 class="modal-title" id="modal-title">Add Employee</h3>
+            <button onclick="closeModal('employee-modal')" class="close-modal">&times;</button>
+        </div>
+        <form id="employee-form" action="" method="POST">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="emp_id">
+                
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="first_name">First Name *</label>
+                        <input type="text" id="first_name" name="first_name" class="form-control" required placeholder="First Name">
+                    </div>
+                    <div class="form-group">
+                        <label for="last_name">Last Name *</label>
+                        <input type="text" id="last_name" name="last_name" class="form-control" required placeholder="Last Name">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="email">Work Email *</label>
+                        <input type="email" id="email" name="email" class="form-control" required placeholder="name@company.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="text" id="phone" name="phone" class="form-control" placeholder="+1 (555) 000-0000">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="job_title">Job Title *</label>
+                        <input type="text" id="job_title" name="job_title" class="form-control" required placeholder="Software Engineer">
+                    </div>
+                    <div class="form-group">
+                        <label for="department_id">Department *</label>
+                        <select id="department_id" name="department_id" class="form-control" required style="background: var(--bg-secondary); cursor: pointer;">
+                            <option value="" disabled selected>Select Department</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="base_salary">Base Salary ($ / Month) *</label>
+                        <input type="number" step="0.01" id="base_salary" name="base_salary" class="form-control" required placeholder="5500">
+                    </div>
+                    <div class="form-group">
+                        <label for="hire_date">Date of Joining *</label>
+                        <input type="date" id="hire_date" name="hire_date" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Employment Status</label>
+                    <select id="status" name="status" class="form-control" style="background: var(--bg-secondary); cursor: pointer;">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Suspended">Suspended</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('employee-modal')" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Profile</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

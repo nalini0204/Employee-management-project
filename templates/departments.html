@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Departments - StaffSphere{% endblock %}
+{% block header_title %}Departments{% endblock %}
+{% block header_desc %}Administrate company departments and heads of departments{% endblock %}
+
+{% block content %}
+<!-- Page Action Header -->
+<div style="display: flex; justify-content: flex-end; margin-bottom: 2rem;">
+    <button onclick="addDepartment()" class="btn btn-primary">
+        <i class="fa-solid fa-plus"></i> Add Department
+    </button>
+</div>
+
+<!-- Department Grid Display -->
+<div class="dept-grid">
+    {% for dept in departments %}
+    <div class="dept-card">
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                <h3 class="dept-title">{{ dept.name }}</h3>
+                <div class="action-buttons" style="margin-top: -0.25rem;">
+                    <button onclick="editDepartment('{{ dept.to_dict() | tojson | forceescape }}')" class="btn btn-secondary btn-icon" style="background: transparent; border: none;" title="Edit">
+                        <i class="fa-regular fa-pen-to-square" style="color: var(--text-secondary);"></i>
+                    </button>
+                    <a href="{{ url_for('delete_department', id=dept.id) }}" 
+                       onclick="return confirm('Are you sure you want to delete department \'{{ dept.name }}\'? All employees inside this department will be affected.')" 
+                       class="btn btn-danger btn-icon" style="background: transparent; border: none;" title="Delete">
+                        <i class="fa-regular fa-trash-can" style="color: var(--danger);"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <p class="dept-desc">
+                {{ dept.description if dept.description else 'No description available for this department.' }}
+            </p>
+        </div>
+
+        <div class="dept-meta">
+            <div class="dept-meta-item">
+                <span class="dept-meta-label">Dept Head</span>
+                <span class="dept-meta-value" style="color: var(--text-primary);">{{ dept.manager_name if dept.manager_name else 'Unassigned' }}</span>
+            </div>
+            <div class="dept-meta-item" style="text-align: right;">
+                <span class="dept-meta-label">Staff Count</span>
+                <span class="dept-meta-value" style="color: var(--info); font-family: monospace;">{{ dept.employees | length }} employees</span>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div style="grid-column: 1 / -1; background: var(--bg-glass); border: 1px dashed var(--border-glass); border-radius: 16px; padding: 4rem; text-align: center;">
+        <i class="bi bi-diagram-3" style="font-size: 3rem; color: rgba(255, 255, 255, 0.05); display: block; margin-bottom: 1rem;"></i>
+        <h4 style="margin-bottom: 0.5rem;">No Departments Formed Yet</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">Create a department to start assigning employees.</p>
+        <button onclick="addDepartment()" class="btn btn-primary btn-sm">Create First Department</button>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal Dialog for Add / Edit Department -->
+<div class="modal-overlay" id="department-modal">
+    <div class="modal-box" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3 class="modal-title" id="modal-title">Add Department</h3>
+            <button onclick="closeModal('department-modal')" class="close-modal">&times;</button>
+        </div>
+        <form id="department-form" action="" method="POST">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="dept_id">
+                
+                <div class="form-group">
+                    <label for="name">Department Name *</label>
+                    <input type="text" id="name" name="name" class="form-control" required placeholder="e.g. Engineering">
+                </div>
+
+                <div class="form-group">
+                    <label for="manager_name">Head / Manager Name *</label>
+                    <input type="text" id="manager_name" name="manager_name" class="form-control" required placeholder="e.g. Jane Doe">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" class="form-control" rows="4" placeholder="Brief details about department operations..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('department-modal')" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Department</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
